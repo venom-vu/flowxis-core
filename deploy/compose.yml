@@ -1,0 +1,46 @@
+# GPU:  docker compose --profile gpu up -d --build
+# CPU:  docker compose --profile cpu up -d --build
+# Run only one profile at a time: both publish the same port.
+name: flowxis-core
+
+x-tts-env: &tts-env
+  API_KEYS: ${API_KEYS:?set API_KEYS in deploy/.env, format client:key,client2:key2}
+  MAX_CONCURRENCY: ${MAX_CONCURRENCY:-1}
+  QUEUE_WAIT_SECONDS: ${QUEUE_WAIT_SECONDS:-5}
+  MAX_TEXT_CHARS: ${MAX_TEXT_CHARS:-1000}
+  # Set to 1 after the first successful start to stop the model code/weights
+  # from being re-fetched (and new remote code from being executed) on restart.
+  HF_HUB_OFFLINE: ${HF_HUB_OFFLINE:-0}
+
+services:
+  tts-gpu:
+    profiles: [gpu]
+    build: { context: ../services/tts-vieneu, target: gpu }
+    image: flowxis/tts-vieneu:gpu
+    restart: unless-stopped
+    environment:
+      <<: *tts-env
+      DEVICE: ${DEVICE:-cuda}
+    ports: ["${TTS_BIND:-127.0.0.1}:${TTS_PORT:-8000}:8000"]
+    volumes: [hf-cache:/models]
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+
+  tts-cpu:
+    profiles: [cpu]
+    build: { context: ../services/tts-vieneu, target: cpu }
+    image: flowxis/tts-vieneu:cpu
+    restart: unless-stopped
+    environment:
+      <<: *tts-env
+      DEVICE: cpu
+    ports: ["${TTS_BIND:-127.0.0.1}:${TTS_PORT:-8000}:8000"]
+    volumes: [hf-cache:/models]
+
+volumes:
+  hf-cache:

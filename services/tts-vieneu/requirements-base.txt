@@ -1,0 +1,19 @@
+# API
+fastapi>=0.115,<1
+uvicorn>=0.30
+pydantic>=2
+soundfile
+numpy
+
+# vieneu 3.8.6 runtime deps, copied from its metadata WITHOUT gradio.
+# vieneu itself is installed with --no-deps in the Dockerfile: gradio is a hard
+# dependency of the wheel but nothing under vieneu/ or vieneu_utils/ imports it,
+# and it conflicts with the huggingface-hub pin that transformers needs.
+sea-g2p>=0.9.1
+onnxruntime>=1.20.0
+soxr
+kaldi-native-fbank>=1.20
+tokenizers>=0.20
+huggingface_hub
+PyYAML
+librosa>=0.11.0
